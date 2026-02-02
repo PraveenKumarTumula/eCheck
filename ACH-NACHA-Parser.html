@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACH NACHA File Parser</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 10px;
+            background-color: #f5f5f5;
+        }
+       
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+        }
+       
+        h1 {
+            color: #333;
+            text-align: center;
+            margin: 5px 0 10px 0;
+            font-size: 20px;
+        }
+       
+        .file-input-section {
+            background-color: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+       
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            justify-content: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+       
+        .input-column {
+            flex: 1;
+            min-width: 250px;
+            max-width: 350px;
+        }
+       
+        .file-input-wrapper {
+            text-align: center;
+        }
+       
+        .file-input {
+            padding: 6px 8px;
+            border: 1px dashed #007bff;
+            border-radius: 3px;
+            background-color: white;
+            cursor: pointer;
+            display: inline-block;
+            font-size: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+       
+        .file-input:hover {
+            background-color: #e7f3ff;
+        }
+       
+        .text-input-wrapper {
+            text-align: left;
+        }
+       
+        .text-input-label {
+            display: block;
+            margin-bottom: 3px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+       
+        .text-input {
+            width: 100%;
+            height: 45px;
+            padding: 5px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+       
+        .text-input:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+       
+        .parse-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+       
+        .parse-button:hover {
+            background-color: #0056b3;
+        }
+       
+        .parse-button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+       
+        .or-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 8px;
+            font-weight: bold;
+            color: #6c757d;
+            min-width: 25px;
+            font-size: 12px;
+        }
+       
+        @media (max-width: 768px) {
+            .input-row {
+                flex-direction: column;
+            }
+           
+            .or-divider {
+                margin: 5px 0;
+            }
+        }
+       
+        .results-section {
+            margin-top: 20px;
+        }
+       
+        .record-section {
+            margin-bottom: 30px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+       
+        .record-header {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+       
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+       
+        .record-table th {
+            background-color: #f8f9fa;
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 2px solid #dee2e6;
+            font-weight: bold;
+            color: #495057;
+        }
+       
+        .record-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+       
+        .record-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+       
+        .error-message {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+       
+        .success-message {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+       
+        .file-info {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+       
+        .record-count {
+            font-weight: bold;
+            color: #007bff;
+        }
+       
+        .raw-line {
+            font-family: 'Courier New', monospace;
+            background-color: #f1f3f4;
+            padding: 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-top: 10px;
+            line-height: 1.4;
+        }
+       
+        .color-coded-line {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 3px;
+            border-left: 4px solid #007bff;
+        }
+       
+        .file-content {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+       
+        .file-header {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #007bff;
+        }
+       
+        .legend-info {
+            font-size: 11px;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+       
+        .file-line {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.8;
+            margin-bottom: 2px;
+            padding: 5px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+       
+        .line-number {
+            display: inline-block;
+            width: 40px;
+            color: #666;
+            font-weight: bold;
+            margin-right: 10px;
+            text-align: right;
+        }
+       
+        .record-type-label {
+            display: inline-block;
+            background-color: #007bff;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            margin-right: 10px;
+            min-width: 60px;
+            text-align: center;
+        }
+       
+        .field-segment {
+            display: inline;
+            padding: 2px 1px;
+            margin: 0;
+            border-radius: 2px;
+            cursor: help;
+            transition: all 0.2s ease;
+        }
+       
+        .field-segment:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            z-index: 10;
+            position: relative;
+        }
+       
+        .tooltip {
+            position: absolute;
+            background-color: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+       
+        .tooltip.show {
+            opacity: 1;
+        }
+       
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #333 transparent transparent transparent;
+        }
+       
+        .file-line {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+       
+        .file-line:hover {
+            background-color: #e3f2fd;
+        }
+       
+        .file-line.selected {
+            background-color: #bbdefb;
+            border-left: 4px solid #2196f3;
+        }
+       
+        .record-details {
+            margin-top: 10px;
+            background-color: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+       
+        .record-details-header {
+            background-color: #2196f3;
+            color: white;
+            padding: 10px 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+       
+        .close-details {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+       
+        .close-details:hover {
+            background-color: rgba(255,255,255,0.2);
+        }
+       
+        .record-details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+       
+        .record-details-table th {
+            background-color: #f8f9fa;
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 2px solid #dee2e6;
+            font-weight: bold;
+            color: #495057;
+            width: 30%;
+        }
+       
+        .record-details-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+       
+        .record-details-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+       
+        .record-details-table tr:hover {
+            background-color: #e3f2fd;
+        }
+       
+        .field-value {
+            font-family: 'Courier New', monospace;
+            background-color: #f1f3f4;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+       
+        .click-instruction {
+            font-size: 11px;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+       
+        .field-0 { background-color: #ffebee; }
+        .field-1 { background-color: #e8f5e8; }
+        .field-2 { background-color: #e3f2fd; }
+        .field-3 { background-color: #fff3e0; }
+        .field-4 { background-color: #f3e5f5; }
+        .field-5 { background-color: #e0f2f1; }
+        .field-6 { background-color: #fce4ec; }
+        .field-7 { background-color: #e8eaf6; }
+        .field-8 { background-color: #fff8e1; }
+        .field-9 { background-color: #e1f5fe; }
+        .field-10 { background-color: #f1f8e9; }
+        .field-11 { background-color: #fdf2f8; }
+        .field-12 { background-color: #eceff1; }
+       
+        .field-legend {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #666;
+        }
+       
+        .legend-item {
+            display: inline-block;
+            margin-right: 15px;
+            margin-bottom: 5px;
+        }
+       
+        .legend-color {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 5px;
+            border-radius: 2px;
+            vertical-align: middle;
+        }
+       
+        .table-toggle {
+            background-color: #e9ecef;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: bold;
+            color: #495057;
+            user-select: none;
+        }
+       
+        .table-toggle:hover {
+            background-color: #dee2e6;
+        }
+       
+        .table-toggle::before {
+            content: "▶ ";
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+       
+        .table-toggle.expanded::before {
+            transform: rotate(90deg);
+        }
+       
+        .table-content {
+            display: none;
+        }
+       
+        .table-content.expanded {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ACH NACHA File Parser</h1>
+       
+        <div class="file-input-section">
+            <p style="margin: 0 0 5px 0; font-size: 11px; color: #666;">Supported: .TXT, .ACH, .PGP</p>
+           
+            <div class="input-row">
+                <div class="input-column">
+                    <div class="file-input-wrapper">
+                        <label style="display: block; margin-bottom: 3px; font-weight: bold; font-size: 12px;">Select File:</label>
+                        <input type="file" id="fileInput" class="file-input" accept=".txt,.ach,.pgp">
+                    </div>
+                </div>
+               
+                <div class="or-divider">OR</div>
+               
+                <div class="input-column">
+                    <div class="text-input-wrapper">
+                        <label for="textInput" class="text-input-label">Paste Individual Record:</label>
+                        <textarea id="textInput" class="text-input" placeholder="Paste ACH record (Type 1,5,6,7,8,90,99)..."></textarea>
+                    </div>
+                </div>
+            </div>
+           
+            <button id="parseButton" class="parse-button" disabled>Parse</button>
+        </div>
+       
+        <div id="results" class="results-section"></div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const textInput = document.getElementById('textInput');
+        const parseButton = document.getElementById('parseButton');
+        const resultsDiv = document.getElementById('results');
+       
+        let selectedFile = null;
+       
+        fileInput.addEventListener('change', function(e) {
+            selectedFile = e.target.files[0];
+            updateParseButton();
+            if (selectedFile) {
+                textInput.value = ''; // Clear text input when file is selected
+            }
+        });
+       
+        textInput.addEventListener('input', function(e) {
+            updateParseButton();
+            if (e.target.value.trim()) {
+                fileInput.value = ''; // Clear file input when text is entered
+                selectedFile = null;
+            }
+        });
+       
+        function updateParseButton() {
+            const hasFile = selectedFile !== null;
+            const hasText = textInput.value.trim().length > 0;
+            parseButton.disabled = !(hasFile || hasText);
+        }
+       
+        parseButton.addEventListener('click', function() {
+            if (selectedFile) {
+                parseACHFile(selectedFile);
+            } else if (textInput.value.trim()) {
+                parseACHText(textInput.value.trim());
+            }
+        });
+       
+        function parseACHText(content) {
+            try {
+                const parsedData = parseACHContent(content);
+                displayResults(parsedData, 'Individual Record');
+            } catch (error) {
+                showError('Error parsing record: ' + error.message);
+            }
+        }
+       
+        function parseACHFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                try {
+                    const parsedData = parseACHContent(content);
+                    displayResults(parsedData, file.name);
+                } catch (error) {
+                    showError('Error parsing file: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+       
+        function parseACHContent(content) {
+            const lines = content.split('\n').filter(line => line.trim().length > 0);
+            const records = [];
+           
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (line.length < 94) continue; // ACH records should be 94 characters
+               
+                const recordType = line.charAt(0);
+               
+                switch (recordType) {
+                    case '1':
+                        records.push(parseFileHeader(line, i + 1));
+                        break;
+                    case '5':
+                        records.push(parseBatchHeader(line, i + 1));
+                        break;
+                    case '6':
+                        records.push(parseEntryDetail(line, i + 1));
+                        break;
+                    case '7':
+                        records.push(parseAddenda(line, i + 1));
+                        break;
+                    case '8':
+                        records.push(parseBatchControl(line, i + 1));
+                        break;
+                    case '9':
+                        if (line.charAt(1) === '0') {
+                            records.push(parseFileControl(line, i + 1));
+                        } else {
+                            records.push(parseFillerRecord(line, i + 1));
+                        }
+                        break;
+                    default:
+                        records.push({
+                            type: 'Unknown Record Type',
+                            lineNumber: i + 1,
+                            rawLine: line,
+                            fields: [
+                                { name: 'Record Type', value: recordType },
+                                { name: 'Raw Data', value: line }
+                            ]
+                        });
+                }
+            }
+           
+            return records;
+        }
+       
+        function parseFileHeader(line, lineNumber) {
+            return {
+                type: 'File Header Record (Type 1)',
+                lineNumber: lineNumber,
+                rawLine: line,
+                fields: [
+                    { name: 'Record Type Code', value: line.substring(0, 1) },
+                    { name: 'Priority Code', value: line.substring(1, 3) },
+                    { name: 'Immediate Destination', value: line.substring(3, 13).trim() },
+                    { name: 'Immediate Origin', value: line.substring(13, 23).trim() },
+                    { name: 'File Creation Date', value: line.substring(23, 29) },
+                    { name: 'File Creation Time', value: line.substring(29, 33) },
+                    { name: 'File ID Modifier', value: line.substring(33, 34) },
+                    { name: 'Record Size', value: line.substring(34, 37) },
+                    { name: 'Blocking Factor', value: line.substring(37, 39) },
+                    { name: 'Format Code', value: line.substring(39, 40) },
+                    { name: 'Immediate Destination Name', value: line.substring(40, 63).trim() },
+                    { name: 'Immediate Origin Name', value: line.substring(63, 86).trim() },
+                    { name: 'Reference Code', value: line.substring(86, 94).trim() }
+                ]
+            };
+        }
+       
+        function parseBatchHeader(line, lineNumber) {
+            return {
+                type: 'Batch Header Record (Type 5)',
+                lineNumber: lineNumber,
+                rawLine: line,
+                fields: [
+                    { name: 'Record Type Code', value: line.substring(0, 1) },
+                    { name: 'Service Class Code', value: line.substring(1, 4) },
+                    { name: 'Company Name', value: line.substring(4, 20).trim() },
+                    { name: 'Company Discretionary Data', value: line.substring(20, 40).trim() },
+                    { name: 'Company Identification', value: line.substring(40, 50).trim() },
+                    { name: 'Standard Entry Class Code', value: line.substring(50, 53) },
+                    { name: 'Company Entry Description', value: line.substring(53, 63).trim() },
+                    { name: 'Company Descriptive Date', value: line.substring(63, 69) },
+                    { name: 'Effective Entry Date', value: line.substring(69, 75) },
+                    { name: 'Settlement Date (Julian)', value: line.substring(75, 78) },
+                    { name: 'Originator Status Code', value: line.substring(78, 79) },
+                    { name: 'Originating DFI Identification', value: line.substring(79, 87) },
+                    { name: 'Batch Number', value: line.substring(87, 94) }
+                ]
+            };
+        }
+       
+        function parseEntryDetail(line, lineNumber) {
+            const transactionCode = line.substring(1, 3);
+            let transactionType = getTransactionType(transactionCode);
+           
+            return {
+                type: 'Entry Detail Record (Type 6)',
+                lineNumber: lineNumber,
+                rawLine: line,
+                fields: [
+                    { name: 'Record Type Code', value: line.substring(0, 1) },
+                    { name: 'Transaction Code', value: transactionCode + ' (' + transactionType + ')' },
+                    { name: 'Receiving DFI Identification', value: line.substring(3, 11) },
+                    { name: 'Check Digit', value: line.substring(11, 12) },
+                    { name: 'DFI Account Number', value: line.substring(12, 29).trim() },
+                    { name: 'Amount', value: formatAmount(line.substring(29, 39)) },
+                    { name: 'Individual Identification Number', value: line.substring(39, 54).trim() },
+                    { name: 'Individual Name', value: line.substring(54, 76).trim() },
+                    { name: 'Discretionary Data', value: line.substring(76, 78).trim() },
+                    { name: 'Addenda Record Indicator', value: line.substring(78, 79) },
+                    { name: 'Trace Number', value: line.substring(79, 94) }
+                ]
+            };
+        }
+       
+        function parseAddenda(line, lineNumber) {
+            const addendaType = line.substring(1, 3);
+           
+            if (addendaType === '05') {
+                return {
+                    type: 'Addenda Record (Type 7) - Payment Related',
+                    lineNumber: lineNumber,
+                    rawLine: line,
+                    fields: [
+                        { name: 'Record Type Code', value: line.substring(0, 1) },
+                        { name: 'Addenda Type Code', value: line.substring(1, 3) },
+                        { name: 'Payment Related Information', value: line.substring(3, 83).trim() },
+                        { name: 'Addenda Sequence Number', value: line.substring(83, 87) },
+                        { name: 'Entry Detail Sequence Number', value: line.substring(87, 94) }
+                    ]
+                };
+            } else if (addendaType === '98') {
+                return {
+                    type: 'Addenda Record (Type 7) - Notification of Change',
+                    lineNumber: lineNumber,
+                    rawLine: line,
+                    fields: [
+                        { name: 'Record Type Code', value: line.substring(0, 1) },
+                        { name: 'Addenda Type Code', value: line.substring(1, 3) },
+                        { name: 'Change Code', value: line.substring(3, 6) },
+                        { name: 'Original Entry Trace Number', value: line.substring(6, 21) },
+                        { name: 'Original Receiving DFI Identification', value: line.substring(21, 29) },
+                        { name: 'Corrected Data', value: line.substring(29, 58).trim() },
+                        { name: 'Addenda Sequence Number', value: line.substring(83, 87) },
+                        { name: 'Entry Detail Sequence Number', value: line.substring(87, 94) }
+                    ]
+                };
+            } else if (addendaType === '99') {
+                return {
+                    type: 'Addenda Record (Type 7) - Return/Dishonored Entry',
+                    lineNumber: lineNumber,
+                    rawLine: line,
+                    fields: [
+                        { name: 'Record Type Code', value: line.substring(0, 1) },
+                        { name: 'Addenda Type Code', value: line.substring(1, 3) },
+                        { name: 'Return Reason Code', value: line.substring(3, 6) },
+                        { name: 'Original Entry Trace Number', value: line.substring(6, 21) },
+                        { name: 'Date of Death', value: line.substring(21, 27) },
+                        { name: 'Original Receiving DFI Identification', value: line.substring(27, 35) },
+                        { name: 'Addenda Information', value: line.substring(35, 79).trim() },
+                        { name: 'Trace Number', value: line.substring(79, 94) }
+                    ]
+                };
+            } else {
+                return {
+                    type: 'Addenda Record (Type 7) - Other',
+                    lineNumber: lineNumber,
+                    rawLine: line,
+                    fields: [
+                        { name: 'Record Type Code', value: line.substring(0, 1) },
+                        { name: 'Addenda Type Code', value: line.substring(1, 3) },
+                        { name: 'Addenda Information', value: line.substring(3, 87).trim() },
+                        { name: 'Entry Detail Sequence Number', value: line.substring(87, 94) }
+                    ]
+                };
+            }
+        }
+       
+        function parseBatchControl(line, lineNumber) {
+            return {
+                type: 'Batch Control Record (Type 8)',
+                lineNumber: lineNumber,
+                rawLine: line,
+                fields: [
+                    { name: 'Record Type Code', value: line.substring(0, 1) },
+                    { name: 'Service Class Code', value: line.substring(1, 4) },
+                    { name: 'Entry/Addenda Count', value: line.substring(4, 10) },
+                    { name: 'Entry Hash', value: line.substring(10, 20) },
+                    { name: 'Total Debit Entry Dollar Amount', value: formatAmount(line.substring(20, 32)) },
+                    { name: 'Total Credit Entry Dollar Amount', value: formatAmount(line.substring(32, 44)) },
+                    { name: 'Company Identification', value: line.substring(44, 54).trim() },
+                    { name: 'Message Authentication Code', value: line.substring(54, 73).trim() },
+                    { name: 'Reserved', value: line.substring(73, 79).trim() },
+                    { name: 'Originating DFI Identification', value: line.substring(79, 87) },
+                    { name: 'Batch Number', value: line.substring(87, 94) }
+                ]
+            };
+        }
+       
+        function parseFileControl(line, lineNumber) {
+            return {
+                type: 'File Control Record (Type 9)',
+                lineNumber: lineNumber,
+                rawLine: line,
+                fields: [
+                    { name: 'Record Type Code', value: line.substring(0, 1) },
+                    { name: 'Batch Count', value: line.substring(1, 7) },
+                    { name: 'Block Count', value: line.substring(7, 13) },
+                    { name: 'Entry/Addenda Count', value: line.substring(13, 21) },
+                    { name: 'Entry Hash', value: line.substring(21, 31) },
+                    { name: 'Total Debit Entry Dollar Amount', value: formatAmount(line.substring(31, 43)) },
+                    { name: 'Total Credit Entry Dollar Amount', value: formatAmount(line.substring(43, 55)) },
+                    { name: 'Reserved', value: line.substring(55, 94).trim() }
+                ]
+            };
+        }
+       
+        function parseFillerRecord(line, lineNumber) {
+            return {
+                type: 'Filler Record (Type 9)',
+                lineNumber: lineNumber,
+                rawLine: line,
+                fields: [
+                    { name: 'Record Type', value: 'Filler (9s)' },
+                    { name: 'Content', value: 'Padding record to complete block' }
+                ]
+            };
+        }
+       
+        function getTransactionType(code) {
+            const transactionCodes = {
+                '22': 'Checking Credit (Deposit)',
+                '23': 'Checking Credit (Prenotification)',
+                '24': 'Checking Zero Dollar with Remittance',
+                '27': 'Checking Debit (Withdrawal)',
+                '28': 'Checking Debit (Prenotification)',
+                '29': 'Checking Zero Dollar with Remittance',
+                '32': 'Savings Credit (Deposit)',
+                '33': 'Savings Credit (Prenotification)',
+                '34': 'Savings Zero Dollar with Remittance',
+                '37': 'Savings Debit (Withdrawal)',
+                '38': 'Savings Debit (Prenotification)',
+                '39': 'Savings Zero Dollar with Remittance'
+            };
+            return transactionCodes[code] || 'Unknown Transaction Type';
+        }
+       
+        function formatAmount(amountStr) {
+            const amount = parseInt(amountStr) / 100;
+            return '$' + amount.toFixed(2);
+        }
+       
+        function displayResults(records, fileName) {
+            let html = `
+                <div class="file-info">
+                    <h3>File: ${fileName}</h3>
+                    <p><span class="record-count">Total Records: ${records.length}</span></p>
+                </div>
+                <div class="file-content">
+                    <div class="file-header">
+                        <strong>File Content with Color-Coded Fields:</strong>
+                        <div class="legend-info">Hover over any field to see details</div>
+                        <div class="click-instruction">Click on any line to view detailed field information</div>
+                    </div>
+            `;
+           
+            records.forEach((record, index) => {
+                html += generateColorCodedFileLine(record, index + 1);
+            });
+           
+            html += `</div>`;
+           
+            resultsDiv.innerHTML = html;
+           
+            // Store records globally for click handlers
+            window.parsedRecords = records;
+           
+            showSuccess(`Successfully parsed ${records.length} records from ${fileName}`);
+        }
+       
+        function showError(message) {
+            resultsDiv.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+       
+        function showSuccess(message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.textContent = message;
+            resultsDiv.insertBefore(successDiv, resultsDiv.firstChild);
+        }
+       
+        function generateColorCodedLine(record) {
+            const line = record.rawLine;
+            const recordType = line.charAt(0);
+            let fieldRanges = [];
+            let legendItems = [];
+           
+            // Define field ranges based on record type
+            switch (recordType) {
+                case '1': // File Header
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 3, name: 'Priority Code' },
+                        { start: 3, end: 13, name: 'Immediate Destination' },
+                        { start: 13, end: 23, name: 'Immediate Origin' },
+                        { start: 23, end: 29, name: 'File Creation Date' },
+                        { start: 29, end: 33, name: 'File Creation Time' },
+                        { start: 33, end: 34, name: 'File ID Modifier' },
+                        { start: 34, end: 37, name: 'Record Size' },
+                        { start: 37, end: 39, name: 'Blocking Factor' },
+                        { start: 39, end: 40, name: 'Format Code' },
+                        { start: 40, end: 63, name: 'Immediate Destination Name' },
+                        { start: 63, end: 86, name: 'Immediate Origin Name' },
+                        { start: 86, end: 94, name: 'Reference Code' }
+                    ];
+                    break;
+                case '5': // Batch Header
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 4, name: 'Service Class Code' },
+                        { start: 4, end: 20, name: 'Company Name' },
+                        { start: 20, end: 40, name: 'Company Discretionary Data' },
+                        { start: 40, end: 50, name: 'Company Identification' },
+                        { start: 50, end: 53, name: 'SEC Code' },
+                        { start: 53, end: 63, name: 'Company Entry Description' },
+                        { start: 63, end: 69, name: 'Company Descriptive Date' },
+                        { start: 69, end: 75, name: 'Effective Entry Date' },
+                        { start: 75, end: 78, name: 'Settlement Date' },
+                        { start: 78, end: 79, name: 'Originator Status Code' },
+                        { start: 79, end: 87, name: 'Originating DFI ID' },
+                        { start: 87, end: 94, name: 'Batch Number' }
+                    ];
+                    break;
+                case '6': // Entry Detail
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 3, name: 'Transaction Code' },
+                        { start: 3, end: 11, name: 'Receiving DFI ID' },
+                        { start: 11, end: 12, name: 'Check Digit' },
+                        { start: 12, end: 29, name: 'DFI Account Number' },
+                        { start: 29, end: 39, name: 'Amount' },
+                        { start: 39, end: 54, name: 'Individual ID Number' },
+                        { start: 54, end: 76, name: 'Individual Name' },
+                        { start: 76, end: 78, name: 'Discretionary Data' },
+                        { start: 78, end: 79, name: 'Addenda Indicator' },
+                        { start: 79, end: 94, name: 'Trace Number' }
+                    ];
+                    break;
+                case '7': // Addenda
+                    const addendaType = line.substring(1, 3);
+                    if (addendaType === '05') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 83, name: 'Payment Related Information' },
+                            { start: 83, end: 87, name: 'Addenda Sequence Number' },
+                            { start: 87, end: 94, name: 'Entry Detail Sequence Number' }
+                        ];
+                    } else if (addendaType === '99') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 6, name: 'Return Reason Code' },
+                            { start: 6, end: 21, name: 'Original Entry Trace Number' },
+                            { start: 21, end: 27, name: 'Date of Death' },
+                            { start: 27, end: 35, name: 'Original Receiving DFI ID' },
+                            { start: 35, end: 79, name: 'Addenda Information' },
+                            { start: 79, end: 94, name: 'Trace Number' }
+                        ];
+                    } else if (addendaType === '98') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 6, name: 'Change Code' },
+                            { start: 6, end: 21, name: 'Original Entry Trace Number' },
+                            { start: 21, end: 29, name: 'Original Receiving DFI ID' },
+                            { start: 29, end: 58, name: 'Corrected Data' },
+                            { start: 83, end: 87, name: 'Addenda Sequence Number' },
+                            { start: 87, end: 94, name: 'Entry Detail Sequence Number' }
+                        ];
+                    } else {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 87, name: 'Addenda Information' },
+                            { start: 87, end: 94, name: 'Entry Detail Sequence Number' }
+                        ];
+                    }
+                    break;
+                case '8': // Batch Control
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 4, name: 'Service Class Code' },
+                        { start: 4, end: 10, name: 'Entry/Addenda Count' },
+                        { start: 10, end: 20, name: 'Entry Hash' },
+                        { start: 20, end: 32, name: 'Total Debit Amount' },
+                        { start: 32, end: 44, name: 'Total Credit Amount' },
+                        { start: 44, end: 54, name: 'Company Identification' },
+                        { start: 54, end: 73, name: 'Message Authentication Code' },
+                        { start: 73, end: 79, name: 'Reserved' },
+                        { start: 79, end: 87, name: 'Originating DFI ID' },
+                        { start: 87, end: 94, name: 'Batch Number' }
+                    ];
+                    break;
+                case '9': // File Control or Filler
+                    if (line.charAt(1) === '0') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 7, name: 'Batch Count' },
+                            { start: 7, end: 13, name: 'Block Count' },
+                            { start: 13, end: 21, name: 'Entry/Addenda Count' },
+                            { start: 21, end: 31, name: 'Entry Hash' },
+                            { start: 31, end: 43, name: 'Total Debit Amount' },
+                            { start: 43, end: 55, name: 'Total Credit Amount' },
+                            { start: 55, end: 94, name: 'Reserved' }
+                        ];
+                    } else {
+                        fieldRanges = [
+                            { start: 0, end: 94, name: 'Filler (9s)' }
+                        ];
+                    }
+                    break;
+                default:
+                    fieldRanges = [
+                        { start: 0, end: 94, name: 'Unknown Record Type' }
+                    ];
+            }
+           
+            // Generate color-coded HTML
+            let colorCodedHtml = '<div class="color-coded-line"><strong>Color-Coded Fields:</strong><br>';
+           
+            fieldRanges.forEach((field, index) => {
+                const fieldClass = `field-${index % 13}`;
+                const fieldValue = line.substring(field.start, field.end);
+                colorCodedHtml += `<span class="field-segment ${fieldClass}" title="${field.name}: '${fieldValue}'">${fieldValue}</span>`;
+               
+                legendItems.push({
+                    name: field.name,
+                    class: fieldClass,
+                    value: fieldValue
+                });
+            });
+           
+            colorCodedHtml += '<div class="field-legend">';
+            legendItems.forEach(item => {
+                colorCodedHtml += `<div class="legend-item">
+                    <span class="legend-color ${item.class}"></span>
+                    <strong>${item.name}:</strong> "${item.value}"
+                </div>`;
+            });
+            colorCodedHtml += '</div></div>';
+           
+            return colorCodedHtml;
+        }
+       
+        function generateColorCodedFileLine(record, lineIndex) {
+            const line = record.rawLine;
+            const recordType = line.charAt(0);
+            let fieldRanges = [];
+           
+            // Define field ranges based on record type
+            switch (recordType) {
+                case '1': // File Header
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 3, name: 'Priority Code' },
+                        { start: 3, end: 13, name: 'Immediate Destination' },
+                        { start: 13, end: 23, name: 'Immediate Origin' },
+                        { start: 23, end: 29, name: 'File Creation Date' },
+                        { start: 29, end: 33, name: 'File Creation Time' },
+                        { start: 33, end: 34, name: 'File ID Modifier' },
+                        { start: 34, end: 37, name: 'Record Size' },
+                        { start: 37, end: 39, name: 'Blocking Factor' },
+                        { start: 39, end: 40, name: 'Format Code' },
+                        { start: 40, end: 63, name: 'Immediate Destination Name' },
+                        { start: 63, end: 86, name: 'Immediate Origin Name' },
+                        { start: 86, end: 94, name: 'Reference Code' }
+                    ];
+                    break;
+                case '5': // Batch Header
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 4, name: 'Service Class Code' },
+                        { start: 4, end: 20, name: 'Company Name' },
+                        { start: 20, end: 40, name: 'Company Discretionary Data' },
+                        { start: 40, end: 50, name: 'Company Identification' },
+                        { start: 50, end: 53, name: 'SEC Code' },
+                        { start: 53, end: 63, name: 'Company Entry Description' },
+                        { start: 63, end: 69, name: 'Company Descriptive Date' },
+                        { start: 69, end: 75, name: 'Effective Entry Date' },
+                        { start: 75, end: 78, name: 'Settlement Date' },
+                        { start: 78, end: 79, name: 'Originator Status Code' },
+                        { start: 79, end: 87, name: 'Originating DFI ID' },
+                        { start: 87, end: 94, name: 'Batch Number' }
+                    ];
+                    break;
+                case '6': // Entry Detail
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 3, name: 'Transaction Code' },
+                        { start: 3, end: 11, name: 'Receiving DFI ID' },
+                        { start: 11, end: 12, name: 'Check Digit' },
+                        { start: 12, end: 29, name: 'DFI Account Number' },
+                        { start: 29, end: 39, name: 'Amount' },
+                        { start: 39, end: 54, name: 'Individual ID Number' },
+                        { start: 54, end: 76, name: 'Individual Name' },
+                        { start: 76, end: 78, name: 'Discretionary Data' },
+                        { start: 78, end: 79, name: 'Addenda Indicator' },
+                        { start: 79, end: 94, name: 'Trace Number' }
+                    ];
+                    break;
+                case '7': // Addenda
+                    const addendaType = line.substring(1, 3);
+                    if (addendaType === '05') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 83, name: 'Payment Related Information' },
+                            { start: 83, end: 87, name: 'Addenda Sequence Number' },
+                            { start: 87, end: 94, name: 'Entry Detail Sequence Number' }
+                        ];
+                    } else if (addendaType === '99') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 6, name: 'Return Reason Code' },
+                            { start: 6, end: 21, name: 'Original Entry Trace Number' },
+                            { start: 21, end: 27, name: 'Date of Death' },
+                            { start: 27, end: 35, name: 'Original Receiving DFI ID' },
+                            { start: 35, end: 79, name: 'Addenda Information' },
+                            { start: 79, end: 94, name: 'Trace Number' }
+                        ];
+                    } else if (addendaType === '98') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 6, name: 'Change Code' },
+                            { start: 6, end: 21, name: 'Original Entry Trace Number' },
+                            { start: 21, end: 29, name: 'Original Receiving DFI ID' },
+                            { start: 29, end: 58, name: 'Corrected Data' },
+                            { start: 83, end: 87, name: 'Addenda Sequence Number' },
+                            { start: 87, end: 94, name: 'Entry Detail Sequence Number' }
+                        ];
+                    } else {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 3, name: 'Addenda Type Code' },
+                            { start: 3, end: 87, name: 'Addenda Information' },
+                            { start: 87, end: 94, name: 'Entry Detail Sequence Number' }
+                        ];
+                    }
+                    break;
+                case '8': // Batch Control
+                    fieldRanges = [
+                        { start: 0, end: 1, name: 'Record Type' },
+                        { start: 1, end: 4, name: 'Service Class Code' },
+                        { start: 4, end: 10, name: 'Entry/Addenda Count' },
+                        { start: 10, end: 20, name: 'Entry Hash' },
+                        { start: 20, end: 32, name: 'Total Debit Amount' },
+                        { start: 32, end: 44, name: 'Total Credit Amount' },
+                        { start: 44, end: 54, name: 'Company Identification' },
+                        { start: 54, end: 73, name: 'Message Authentication Code' },
+                        { start: 73, end: 79, name: 'Reserved' },
+                        { start: 79, end: 87, name: 'Originating DFI ID' },
+                        { start: 87, end: 94, name: 'Batch Number' }
+                    ];
+                    break;
+                case '9': // File Control or Filler
+                    if (line.charAt(1) === '0') {
+                        fieldRanges = [
+                            { start: 0, end: 1, name: 'Record Type' },
+                            { start: 1, end: 7, name: 'Batch Count' },
+                            { start: 7, end: 13, name: 'Block Count' },
+                            { start: 13, end: 21, name: 'Entry/Addenda Count' },
+                            { start: 21, end: 31, name: 'Entry Hash' },
+                            { start: 31, end: 43, name: 'Total Debit Amount' },
+                            { start: 43, end: 55, name: 'Total Credit Amount' },
+                            { start: 55, end: 94, name: 'Reserved' }
+                        ];
+                    } else {
+                        fieldRanges = [
+                            { start: 0, end: 94, name: 'Filler (9s)' }
+                        ];
+                    }
+                    break;
+                default:
+                    fieldRanges = [
+                        { start: 0, end: 94, name: 'Unknown Record Type' }
+                    ];
+            }
+           
+            // Generate the file line HTML
+            let html = `<div class="file-line" onclick="toggleRecordDetails(${lineIndex - 1})" data-record-index="${lineIndex - 1}">`;
+            html += `<span class="line-number">${lineIndex}</span>`;
+            html += `<span class="record-type-label">Type ${recordType}</span>`;
+           
+            fieldRanges.forEach((field, index) => {
+                const fieldClass = `field-${index % 13}`;
+                const fieldValue = line.substring(field.start, field.end);
+                const fieldData = record.fields.find(f => f.name === field.name);
+                const displayValue = fieldData ? fieldData.value : fieldValue;
+               
+                html += `<span class="field-segment ${fieldClass}"
+                    data-field-name="${field.name}"
+                    data-field-value="${displayValue}"
+                    data-raw-value="${fieldValue}"
+                    onmouseenter="showTooltip(event, this)"
+                    onmouseleave="hideTooltip()"
+                    onclick="event.stopPropagation()">${fieldValue}</span>`;
+            });
+           
+            html += `</div>`;
+            return html;
+        }
+       
+        let currentTooltip = null;
+       
+        function showTooltip(event, element) {
+            hideTooltip(); // Hide any existing tooltip
+           
+            const fieldName = element.getAttribute('data-field-name');
+            const fieldValue = element.getAttribute('data-field-value');
+            const rawValue = element.getAttribute('data-raw-value');
+           
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip show';
+            tooltip.innerHTML = `<strong>${fieldName}</strong><br>Value: "${fieldValue}"<br>Raw: "${rawValue}"`;
+           
+            document.body.appendChild(tooltip);
+            currentTooltip = tooltip;
+           
+            // Position the tooltip
+            const rect = element.getBoundingClientRect();
+            const tooltipRect = tooltip.getBoundingClientRect();
+           
+            let left = rect.left + (rect.width / 2) - (tooltipRect.width / 2);
+            let top = rect.top - tooltipRect.height - 10;
+           
+            // Adjust if tooltip goes off screen
+            if (left < 10) left = 10;
+            if (left + tooltipRect.width > window.innerWidth - 10) {
+                left = window.innerWidth - tooltipRect.width - 10;
+            }
+            if (top < 10) {
+                top = rect.bottom + 10;
+            }
+           
+            tooltip.style.left = left + 'px';
+            tooltip.style.top = top + 'px';
+        }
+       
+        function hideTooltip() {
+            if (currentTooltip) {
+                currentTooltip.remove();
+                currentTooltip = null;
+            }
+        }
+       
+        function toggleRecordDetails(recordIndex) {
+            // Prevent event bubbling from field segments
+            event.stopPropagation();
+           
+            const record = window.parsedRecords[recordIndex];
+            if (!record) return;
+           
+            const fileLine = document.querySelector(`[data-record-index="${recordIndex}"]`);
+            if (!fileLine) return;
+           
+            // Check if details are already shown
+            const existingDetails = fileLine.nextElementSibling;
+            if (existingDetails && existingDetails.classList.contains('record-details')) {
+                // Remove existing details and deselect line
+                existingDetails.remove();
+                fileLine.classList.remove('selected');
+                return;
+            }
+           
+            // Remove any other open details
+            document.querySelectorAll('.record-details').forEach(details => details.remove());
+            document.querySelectorAll('.file-line.selected').forEach(line => line.classList.remove('selected'));
+           
+            // Mark this line as selected
+            fileLine.classList.add('selected');
+           
+            // Create details table
+            const detailsDiv = document.createElement('div');
+            detailsDiv.className = 'record-details';
+           
+            let tableHtml = `
+                <div class="record-details-header">
+                    <span>${record.type} (Line ${record.lineNumber})</span>
+                    <button class="close-details" onclick="closeRecordDetails(${recordIndex})" title="Close">×</button>
+                </div>
+                <table class="record-details-table">
+                    <thead>
+                        <tr>
+                            <th>Field Name</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+           
+            record.fields.forEach(field => {
+                const fieldValue = field.value || '(empty)';
+                tableHtml += `
+                    <tr>
+                        <td><strong>${field.name}</strong></td>
+                        <td><span class="field-value">${fieldValue}</span></td>
+                    </tr>
+                `;
+            });
+           
+            tableHtml += `
+                    </tbody>
+                </table>
+            `;
+           
+            detailsDiv.innerHTML = tableHtml;
+           
+            // Insert after the clicked line
+            fileLine.parentNode.insertBefore(detailsDiv, fileLine.nextSibling);
+        }
+       
+        function closeRecordDetails(recordIndex) {
+            const fileLine = document.querySelector(`[data-record-index="${recordIndex}"]`);
+            if (fileLine) {
+                fileLine.classList.remove('selected');
+                const details = fileLine.nextElementSibling;
+                if (details && details.classList.contains('record-details')) {
+                    details.remove();
+                }
+            }
+        }
+       
+        function toggleTable(element) {
+            const tableContent = element.nextElementSibling;
+            const isExpanded = tableContent.classList.contains('expanded');
+           
+            if (isExpanded) {
+                tableContent.classList.remove('expanded');
+                element.classList.remove('expanded');
+                element.textContent = 'Click to view Field Details';
+            } else {
+                tableContent.classList.add('expanded');
+                element.classList.add('expanded');
+                element.textContent = 'Click to hide Field Details';
+            }
+        }
+    </script>
+</body>
+</html>
