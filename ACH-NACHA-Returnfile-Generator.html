@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACH NACHA Return File Generator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+       
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            height: 100vh;
+            overflow: hidden;
+        }
+       
+        .main-container {
+            display: flex;
+            height: 100vh;
+        }
+       
+        .left-panel {
+            width: 400px;
+            background-color: white;
+            border-right: 1px solid #ddd;
+            overflow-y: auto;
+            padding: 15px;
+        }
+       
+        .right-panel {
+            flex: 1;
+            background-color: #f8f9fa;
+            overflow-y: auto;
+            padding: 15px;
+        }
+       
+        h1 {
+            color: #333;
+            margin: 0 0 15px 0;
+            font-size: 20px;
+        }
+       
+        .group {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 4px;
+            background-color: #fafafa;
+        }
+       
+        .group h3 {
+            margin: 0 0 8px 0;
+            color: #555;
+            font-size: 14px;
+        }
+       
+        .form-group {
+            margin-bottom: 8px;
+        }
+       
+        label {
+            display: block;
+            margin-bottom: 3px;
+            font-weight: bold;
+            color: #333;
+            font-size: 12px;
+        }
+       
+        input[type="text"] {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+       
+        input[type="text"]:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 3px rgba(0,123,255,0.3);
+        }
+       
+        .char-count {
+            font-size: 10px;
+            color: #666;
+            margin-top: 1px;
+        }
+       
+        .remove-group {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 3px 6px;
+            border-radius: 2px;
+            cursor: pointer;
+            float: right;
+            margin-top: -5px;
+            font-size: 11px;
+        }
+       
+        .remove-group:hover {
+            background-color: #c82333;
+        }
+       
+        .button-container {
+            text-align: center;
+            margin: 15px 0;
+        }
+       
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 0 5px;
+        }
+       
+        button:hover {
+            background-color: #0056b3;
+        }
+       
+        .add-group {
+            background-color: #28a745;
+        }
+       
+        .add-group:hover {
+            background-color: #218838;
+        }
+       
+        .save-file {
+            background-color: #17a2b8;
+        }
+       
+        .save-file:hover {
+            background-color: #138496;
+        }
+       
+        .output-section {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+       
+        .output-header {
+            margin-bottom: 10px;
+        }
+       
+        .output-header h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 16px;
+        }
+       
+        .output-content {
+            background-color: white;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            white-space: pre-wrap;
+            flex: 1;
+            overflow-y: auto;
+            word-break: break-all;
+        }
+       
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 8px;
+            border-radius: 3px;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+       
+        .no-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="left-panel">
+            <h1>ACH NACHA Generator</h1>
+           
+            <div class="info">
+                <strong>Instructions:</strong> Fill in transaction details. Same Merchant IDs will be grouped into single batches.
+            </div>
+           
+            <div id="groups-container">
+                <!-- Groups will be added here dynamically -->
+            </div>
+           
+            <div class="button-container">
+                <button class="add-group" onclick="addGroup()">Add Group</button>
+                <button onclick="generateFile()">Generate File</button>
+            </div>
+        </div>
+       
+        <div class="right-panel">
+            <div id="output-section" class="output-section">
+                <div class="output-header">
+                    <h3>Generated ACH NACHA File Content</h3>
+                    <div class="button-container">
+                        <button class="save-file" onclick="saveFile()" style="display: none;" id="save-button">Save File</button>
+                    </div>
+                </div>
+                <div id="output-content" class="output-content">
+                    <div class="no-content">Generate a file to see the ACH NACHA content here</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let groupCounter = 0;
+        let generatedContent = '';
+
+        // Add initial group
+        window.onload = function() {
+            addGroup();
+        };
+
+        function addGroup() {
+            groupCounter++;
+            const container = document.getElementById('groups-container');
+           
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'group';
+            groupDiv.id = `group-${groupCounter}`;
+           
+            groupDiv.innerHTML = `
+                <h3>Transaction Group ${groupCounter}</h3>
+                ${groupCounter > 1 ? '<button class="remove-group" onclick="removeGroup(' + groupCounter + ')">Remove</button>' : ''}
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="returnCode-${groupCounter}">Return Code (3 chars):</label>
+                        <input type="text" id="returnCode-${groupCounter}" maxlength="3"
+                               oninput="updateCharCount(this, 'returnCode-count-${groupCounter}', 3)"
+                               placeholder="e.g., R01">
+                        <div class="char-count" id="returnCode-count-${groupCounter}">0/3 characters</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="transRefId-${groupCounter}">Transaction Reference ID (15 chars):</label>
+                        <input type="text" id="transRefId-${groupCounter}" maxlength="15"
+                               oninput="updateCharCount(this, 'transRefId-count-${groupCounter}', 15)"
+                               placeholder="e.g., TXN123456789012">
+                        <div class="char-count" id="transRefId-count-${groupCounter}">0/15 characters</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="merchantId-${groupCounter}">Merchant ID (50 chars):</label>
+                        <input type="text" id="merchantId-${groupCounter}" maxlength="50"
+                               oninput="updateCharCount(this, 'merchantId-count-${groupCounter}', 50)"
+                               placeholder="e.g., MERCHANT123456789">
+                        <div class="char-count" id="merchantId-count-${groupCounter}">0/50 characters</div>
+                    </div>
+                </div>
+            `;
+           
+            container.appendChild(groupDiv);
+        }
+
+        function removeGroup(groupId) {
+            const group = document.getElementById(`group-${groupId}`);
+            if (group) {
+                group.remove();
+            }
+        }
+
+        function updateCharCount(input, counterId, maxLength) {
+            const counter = document.getElementById(counterId);
+            const currentLength = input.value.length;
+            counter.textContent = `${currentLength}/${maxLength} characters`;
+           
+            if (currentLength > maxLength * 0.9) {
+                counter.style.color = '#dc3545';
+            } else {
+                counter.style.color = '#666';
+            }
+        }
+
+        function padRight(str, length, padChar = ' ') {
+            return str.toString().padEnd(length, padChar);
+        }
+
+        function padLeft(str, length, padChar = '0') {
+            return str.toString().padStart(length, padChar);
+        }
+
+        function getCurrentDate() {
+            const now = new Date();
+            return now.getFullYear().toString().substr(-2) +
+                   padLeft(now.getMonth() + 1, 2) +
+                   padLeft(now.getDate(), 2);
+        }
+
+        function getCurrentTime() {
+            const now = new Date();
+            return padLeft(now.getHours(), 2) + padLeft(now.getMinutes(), 2);
+        }
+
+        function generateFileHeader() {
+            const currentDate = getCurrentDate();
+            const currentTime = getCurrentTime();
+           
+            let header = '1';                                    // Record Type Code (1)
+            header += '01';                                      // Priority Code (2)
+            header += padRight('b123456789', 10);               // Immediate Destination (10)
+            header += padRight('a123456789', 10);               // Immediate Origin (10)
+            header += currentDate;                               // File Creation Date (6)
+            header += currentTime;                               // File Creation Time (4)
+            header += 'A';                                       // File ID Modifier (1)
+            header += '094';                                     // Record Size (3)
+            header += '10';                                      // Blocking Factor (2)
+            header += '1';                                       // Format Code (1)
+            header += padRight('DESTINATION BANK', 23);         // Immediate Destination Name (23)
+            header += padRight('ORIGIN BANK', 23);              // Immediate Origin Name (23)
+            header += padRight('', 8);                          // Reference Code (8)
+           
+            return header + '\n';
+        }
+
+        function generateBatchHeader(merchantId, batchNumber) {
+            const currentDate = getCurrentDate();
+           
+            let batchHeader = '5';                               // Record Type Code (1)
+            batchHeader += '220';                                // Service Class Code (3) - 220 for Credits/Debits
+            batchHeader += padRight(merchantId.substring(0, 16), 16); // Company Name (16)
+            batchHeader += padRight('', 20);                     // Company Discretionary Data (20)
+            batchHeader += padRight(merchantId.substring(0, 10), 10); // Company Identification (10)
+            batchHeader += 'COR';                                // Standard Entry Class Code (3) - COR for Returns
+            batchHeader += padRight('RETURN', 10);               // Company Entry Description (10)
+            batchHeader += currentDate;                          // Company Descriptive Date (6)
+            batchHeader += currentDate;                          // Effective Entry Date (6)
+            batchHeader += padRight('', 3);                      // Settlement Date (3)
+            batchHeader += '1';                                  // Originator Status Code (1)
+            batchHeader += '12345678';                           // Originating DFI Identification (8)
+            batchHeader += padLeft(batchNumber.toString(), 7);   // Batch Number (7)
+           
+            return batchHeader + '\n';
+        }
+
+        function generateEntryDetail(transRefId, merchantId, entryNumber) {
+            let entry = '6';                                     // Record Type Code (1)
+            entry += '27';                                       // Transaction Code (2) - 27 for Debit Return
+            entry += '12345678';                                 // Receiving DFI Identification (8)
+            entry += '1';                                        // Check Digit (1)
+            entry += padRight('12345678901234567', 17);           // DFI Account Number (17)
+            entry += padLeft('100000', 10);                      // Amount (10) - $1000.00
+            entry += padRight(transRefId, 15);                   // Individual Identification Number (15)
+            entry += padRight('CUSTOMER NAME', 22);              // Individual Name (22)
+            entry += padRight('', 2);                            // Discretionary Data (2)
+            entry += '0';                                        // Addenda Record Indicator (1)
+            entry += padLeft(entryNumber.toString(), 15);        // Trace Number (15)
+           
+            return entry + '\n';
+        }
+
+        function generateAddendaRecord(returnCode, entryNumber) {
+            let addenda = '7';                                   // Record Type Code (1)
+            // Determine Addenda Type Code based on return code
+            // 98: Notification of Change (NOC) - for C0X codes
+            // 99: All other returns - for R0X codes
+            let addendaTypeCode = '99'; // Default for returns (R0X)
+            if (returnCode.toUpperCase().startsWith('C')) {
+                addendaTypeCode = '98'; // NOC codes (C0X)
+            }
+           
+            addenda += addendaTypeCode;                          // Addenda Type Code (2)
+            addenda += padRight(returnCode, 3);                  // Return Reason Code (3)
+            addenda += padRight('123456789012345', 15);          // Original Entry Trace Number (15)
+            addenda += padRight('', 6);                          // Date of Death (6)
+            addenda += padRight('12345678', 8);                  // Original Receiving DFI Identification (8)
+            addenda += padRight('', 44);                         // Addenda Information (44)
+            addenda += padLeft(entryNumber.toString(), 15);      // Trace Number (15)
+           
+            return addenda + '\n';
+        }
+
+        function generateBatchControl(batchNumber, entryCount, totalDebits, totalCredits) {
+            let batchControl = '8';                              // Record Type Code (1)
+            batchControl += '220';                               // Service Class Code (3)
+            batchControl += padLeft(entryCount.toString(), 6);   // Entry/Addenda Count (6)
+            batchControl += padLeft('123456789', 10);            // Entry Hash (10)
+            batchControl += padLeft(totalDebits.toString(), 12); // Total Debit Entry Dollar Amount (12)
+            batchControl += padLeft(totalCredits.toString(), 12); // Total Credit Entry Dollar Amount (12)
+            batchControl += padRight('', 10);                    // Company Identification (10)
+            batchControl += padRight('', 19);                    // Message Authentication Code (19)
+            batchControl += padRight('', 6);                     // Reserved (6)
+            batchControl += '12345678';                          // Originating DFI Identification (8)
+            batchControl += padLeft(batchNumber.toString(), 7);  // Batch Number (7)
+           
+            return batchControl + '\n';
+        }
+
+        function generateFileControl(batchCount, blockCount, entryCount, totalDebits, totalCredits) {
+            let fileControl = '9';                               // Record Type Code (1)
+            fileControl += padLeft(batchCount.toString(), 6);    // Batch Count (6)
+            fileControl += padLeft(blockCount.toString(), 6);    // Block Count (6)
+            fileControl += padLeft(entryCount.toString(), 8);    // Entry/Addenda Count (8)
+            fileControl += padLeft('123456789', 10);             // Entry Hash (10)
+            fileControl += padLeft(totalDebits.toString(), 12);  // Total Debit Entry Dollar Amount (12)
+            fileControl += padLeft(totalCredits.toString(), 12); // Total Credit Entry Dollar Amount (12)
+            fileControl += padRight('', 39);                     // Reserved (39)
+           
+            return fileControl + '\n';
+        }
+
+        function validateRecordLength(record, recordType) {
+            const length = record.replace('\n', '').length;
+            if (length !== 94) {
+                console.error(`Record Type ${recordType} has incorrect length: ${length} (should be 94)`);
+                console.error(`Record: ${record.replace('\n', '')}`);
+                return false;
+            }
+            return true;
+        }
+
+        function generateFile() {
+            const groups = document.querySelectorAll('.group');
+            const transactions = [];
+           
+            // Collect all transaction data
+            for (let group of groups) {
+                const groupId = group.id.split('-')[1];
+                const returnCode = document.getElementById(`returnCode-${groupId}`).value.trim();
+                const transRefId = document.getElementById(`transRefId-${groupId}`).value.trim();
+                const merchantId = document.getElementById(`merchantId-${groupId}`).value.trim();
+               
+                if (!returnCode || !transRefId || !merchantId) {
+                    alert(`Please fill all fields in Group ${groupId}`);
+                    return;
+                }
+               
+                transactions.push({
+                    returnCode,
+                    transRefId,
+                    merchantId
+                });
+            }
+           
+            if (transactions.length === 0) {
+                alert('Please add at least one transaction group');
+                return;
+            }
+           
+            // Group transactions by merchant ID
+            const merchantGroups = {};
+            transactions.forEach(transaction => {
+                if (!merchantGroups[transaction.merchantId]) {
+                    merchantGroups[transaction.merchantId] = [];
+                }
+                merchantGroups[transaction.merchantId].push(transaction);
+            });
+           
+            // Generate ACH file content
+            let fileContent = '';
+            let batchNumber = 1;
+            let totalEntryCount = 0;
+            let totalDebits = 0;
+            let totalCredits = 0;
+            let entryNumber = 1;
+           
+            // File Header (Record Type 1)
+            fileContent += generateFileHeader();
+           
+            // Process each merchant group as a separate batch
+            for (const merchantId in merchantGroups) {
+                const merchantTransactions = merchantGroups[merchantId];
+               
+                // Batch Header (Record Type 5)
+                fileContent += generateBatchHeader(merchantId, batchNumber);
+               
+                let batchEntryCount = 0;
+                let batchDebits = 0;
+               
+                // Process transactions for this merchant
+                for (const transaction of merchantTransactions) {
+                    // Entry Detail Record (Record Type 6)
+                    fileContent += generateEntryDetail(transaction.transRefId, merchantId, entryNumber);
+                    batchEntryCount++;
+                    totalEntryCount++;
+                   
+                    // Addenda Record (Record Type 7)
+                    fileContent += generateAddendaRecord(transaction.returnCode, entryNumber);
+                    batchEntryCount++;
+                    totalEntryCount++;
+                   
+                    batchDebits += 100000; // $1000.00 in cents
+                    entryNumber++;
+                }
+               
+                // Batch Control Record (Record Type 8)
+                fileContent += generateBatchControl(batchNumber, batchEntryCount, batchDebits, 0);
+               
+                totalDebits += batchDebits;
+                batchNumber++;
+            }
+           
+            // File Control Record (Record Type 9)
+            const batchCount = Object.keys(merchantGroups).length;
+            const blockCount = Math.ceil((fileContent.split('\n').length - 1 + 1) / 10); // +1 for file control record
+            fileContent += generateFileControl(batchCount, blockCount, totalEntryCount, totalDebits, totalCredits);
+           
+            // Display the generated content
+            generatedContent = fileContent;
+            document.getElementById('output-content').textContent = fileContent;
+            document.getElementById('save-button').style.display = 'inline-block';
+        }
+
+        function saveFile() {
+            if (!generatedContent) {
+                alert('No file content to save. Please generate a file first.');
+                return;
+            }
+           
+            const blob = new Blob([generatedContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ach_return_${getCurrentDate()}_${getCurrentTime()}.ach`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
